@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using VehicleVision.PleasanterTools.Core.Mail;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Tests;
 

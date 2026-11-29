@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 

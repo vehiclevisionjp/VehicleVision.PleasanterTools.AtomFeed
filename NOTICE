@@ -42,7 +42,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
     （Web 層の部品。Pleasanter のログインの本人確認（PleasanterSessionVerifier）と SSO・SAML の設定。0.4.0 からパスワード・TOTP・パスキーなどの部品を含み、
       Core.Security・Fido2・Otp.NET を推移的に伴う。本アプリが使うのは本人確認と SSO・SAML の設定だけ。参照日 2026-11-29）
   VehicleVision.PleasanterTools.Core.Security 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
-    （Core.Web が推移的に伴う。秘密の暗号化（AES-256-GCM）。BCL だけに依存。本アプリは自前の SecretProtector を使い、これは直接使わない）
+    （秘密の暗号化（AES-256-GCM）と鍵ファイルの書き出し。BCL だけに依存。AtomFeed.Core が直接参照し、`SecretProtectorAdapter` が包んで `ISecretProtector` に合わせる。Core.Web も推移的に伴う）
   Fido2 4.3.3 / MIT / https://github.com/passwordless-lib/fido2-net-lib
   Fido2.Models 4.3.3 / MIT / https://github.com/passwordless-lib/fido2-net-lib
   NSec.Cryptography 25.4.0 / MIT / https://nsec.rocks/
