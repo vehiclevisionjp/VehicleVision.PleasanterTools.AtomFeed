@@ -6,6 +6,7 @@ using VehicleVision.PleasanterTools.AtomFeed.Admin;
 using VehicleVision.PleasanterTools.AtomFeed.Data;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Tests;
 

@@ -3,6 +3,7 @@ using VehicleVision.PleasanterTools.AtomFeed.Admin;
 using VehicleVision.PleasanterTools.AtomFeed.Data;
 using VehicleVision.PleasanterTools.AtomFeed.Feeds;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Core.Tests;
 
@@ -33,7 +34,7 @@ public sealed class AuditLogAndFeedFetchStoreTests : IDisposable
             }
         }
 
-        return new FeedStore(factory, new SecretProtector(TestKey));
+        return new FeedStore(factory, new SecretProtectorAdapter(TestKey));
     }
 
     [Theory]

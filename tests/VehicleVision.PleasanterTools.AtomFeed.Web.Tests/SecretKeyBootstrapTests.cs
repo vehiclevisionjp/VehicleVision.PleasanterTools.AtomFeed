@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Tests;
 
@@ -32,7 +33,7 @@ public sealed class SecretKeyBootstrapTests : IDisposable
         var key = builder.Build()[AppSettings.SecretKey];
         Assert.False(string.IsNullOrEmpty(key));
         Assert.Equal(32, Convert.FromBase64String(key).Length);
-        new SecretProtector(key);   // 使える鍵であること
+        new SecretProtectorAdapter(key);   // 使える鍵であること
         Assert.Equal(key, (string?)JsonNode.Parse(File.ReadAllText(path!))!["SecretKey"]);
 
         // 次の起動: ファイルから鍵が読め、作り直さない

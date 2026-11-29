@@ -5,6 +5,7 @@ using VehicleVision.PleasanterTools.AtomFeed.Data;
 using VehicleVision.PleasanterTools.AtomFeed.Feeds;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
 using Xunit.Sdk;
+using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Core.Tests;
 
@@ -82,7 +83,7 @@ public sealed class FeedStoreTests : IDisposable
     {
         var factory = FactoryFor(provider);
         TestDatabases.Migrate(provider, ConnectionStringFor(provider));
-        return new FeedStore(factory, new SecretProtector(TestKey));
+        return new FeedStore(factory, new SecretProtectorAdapter(TestKey));
     }
 
     [Fact]
@@ -215,7 +216,7 @@ public sealed class FeedStoreTests : IDisposable
 
         Assert.Equal(ApiKey, await store.GetApiKeyAsync(feed.Id));
         var (cipher, hint, tz, language) = await RawAsync(provider, feed.Id);
-        Assert.StartsWith("v1:", cipher, StringComparison.Ordinal);
+        Assert.StartsWith("v2$", cipher, StringComparison.Ordinal);
         Assert.DoesNotContain(ApiKey, cipher, StringComparison.Ordinal);
         Assert.Equal(ApiKey[^4..], hint);
         Assert.Equal("Asia/Tokyo", tz);
@@ -293,7 +294,7 @@ public sealed class FeedStoreTests : IDisposable
         var store = StoreFor(provider);
         var (feed, _) = await store.CreateAsync(
             "a", 1, new FeedMapping(), new Dictionary<string, string>(), new FeedAccess(ApiKey));
-        var otherKey = new FeedStore(FactoryFor(provider), new SecretProtector(SecretProtector.GenerateKey()));
+        var otherKey = new FeedStore(FactoryFor(provider), new SecretProtectorAdapter(SecretProtector.GenerateKey()));
 
         await Assert.ThrowsAnyAsync<CryptographicException>(() => otherKey.GetApiKeyAsync(feed.Id));
     }
