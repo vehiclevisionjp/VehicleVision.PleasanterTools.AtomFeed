@@ -1,7 +1,5 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using VehicleVision.PleasanterTools.AtomFeed.Security;
-using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
+using VehicleVision.PleasanterTools.Core.Security;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 
@@ -59,9 +57,10 @@ public static class SecretKeyBootstrap
         var path = Path.Combine(directory, FileName);
         try
         {
-            Save(path, key);
+            SecretKeyFile.Write(path, key, mode: SecretKeyFileMode.AddToExisting);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        // SecretKeyAlreadyExistsException は IOException。別のプロセスが同時に作った鍵を上書きしない
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
             // 保存できないなら止める（作っても、再起動で鍵を失うため）。コンソールへ出る文なので英語
             throw new InvalidOperationException(
@@ -78,39 +77,6 @@ public static class SecretKeyBootstrap
         return path;
     }
 
-    /// <summary>既にある <c>Security.local.json</c> の他のキーを残して、<c>SecretKey</c> だけを書く。</summary>
-    private static void Save(string path, string key)
-    {
-        JsonObject root;
-        if (File.Exists(path))
-        {
-            root = JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) as JsonObject
-                ?? throw new JsonException("Security.local.json is not a JSON object.");
-        }
-        else
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            root = [];
-        }
-
-        root["SecretKey"] = key;
-        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-        }
-    }
-
     /// <summary>自動で作った鍵を、ファイルから消す（DB に暗号化して置いたものが読めなくなる事故を避けるため）。</summary>
-    public static void Discard(string path)
-    {
-        var root = JsonNode.Parse(File.ReadAllText(path), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) as JsonObject;
-        if (root is null)
-        {
-            return;
-        }
-
-        root.Remove("SecretKey");
-        File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");
-    }
+    public static void Discard(string path) => SecretKeyFile.Remove(path);
 }

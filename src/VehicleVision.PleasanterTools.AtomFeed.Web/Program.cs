@@ -7,7 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using VehicleVision.PleasanterTools.AtomFeed.Data;
 using VehicleVision.PleasanterTools.Core.Mail;
 using VehicleVision.PleasanterTools.Core.Web;
-using SecretProtector = VehicleVision.PleasanterTools.Core.Security.SecretProtector;
+using VehicleVision.PleasanterTools.Core.Security;
 using VehicleVision.PleasanterTools.AtomFeed.Feeds;
 using VehicleVision.PleasanterTools.AtomFeed.Pleasanter;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
@@ -20,7 +20,8 @@ using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 // コンソールへ出す文字列なので英語（.github/copilot-instructions.md）
 if (args.Contains("--generate-secret-key"))
 {
-    Console.WriteLine(SecretProtector.GenerateKey());
+    // 標準出力へ鍵を 1 行で出す（Core.Security。終了コードは 0）。失敗する経路は無い
+    SecretKeyCommand.Run(null, Console.Out, Console.Error);
     return;
 }
 
