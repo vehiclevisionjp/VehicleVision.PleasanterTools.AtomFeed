@@ -34,14 +34,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   MySqlConnector 3.0.0 / MIT / https://www.nuget.org/packages/MySqlConnector
   System.Security.Cryptography.Pkcs 10.0.15 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Pkcs
     （Core.Data・Core.Mail が推移的に伴う。以前は脆弱性 GHSA-846f-f764-76mx を避けるため直接参照していたが、Core 0.4.0 で版が揃ったため直接参照を外した。参照日 2026-11-29）
-  VehicleVision.PleasanterTools.Core.Data 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Data 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （DB の基盤。接続・DbTime・マイグレーションと排他・MigrationCommand・SqlDialect の汎用部分。Dapper・FluentMigrator・DB ドライバは、これが推移的に伴う）
-  VehicleVision.PleasanterTools.Core.Mail 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Mail 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （メール送信の部品。MailKit・MimeKit・AWSSDK.SimpleEmailV2・Azure.Communication.Email・Azure.Identity などは、これが推移的に伴う）
-  VehicleVision.PleasanterTools.Core.Web 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Web 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （Web 層の部品。Pleasanter のログインの本人確認（PleasanterSessionVerifier）と SSO・SAML の設定。0.4.0 からパスワード・TOTP・パスキーなどの部品を含み、
       Core.Security・Fido2・Otp.NET を推移的に伴う。本アプリが使うのは本人確認と SSO・SAML の設定だけ。参照日 2026-11-29）
-  VehicleVision.PleasanterTools.Core.Security 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Security 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （秘密の暗号化（AES-256-GCM）と鍵ファイルの書き出し。BCL だけに依存。AtomFeed.Core が直接参照し、`SecretProtectorAdapter` が包んで `ISecretProtector` に合わせる。Core.Web も推移的に伴う）
   Fido2 4.3.3 / MIT / https://github.com/passwordless-lib/fido2-net-lib
   Fido2.Models 4.3.3 / MIT / https://github.com/passwordless-lib/fido2-net-lib
@@ -86,7 +86,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   Microsoft.NET.Test.Sdk 18.12.0 / MIT
   coverlet.collector 10.1.1 / MIT
   xunit.runner.visualstudio 4.0.1 / Apache-2.0 / https://www.nuget.org/packages/xunit.runner.visualstudio/4.0.1
-  VehicleVision.PleasanterTools.Core.Cli.Testing 0.5.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
+  VehicleVision.PleasanterTools.Core.Cli.Testing 0.6.0 / AGPL-3.0-or-later または商用（自社。Core リポジトリ） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Core
     （MigrationCommand の CLI の共通仕様の契約テスト用。**テストプロジェクトのみで、成果物・配布物には含まれない。**
       Core.Cli・Core.Contracts（同じく自社・0.3.0）を推移的に伴う）
 
