@@ -76,6 +76,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   Microsoft.Extensions.Logging.Abstractions 11.0.0 / MIT / https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/11.0.0
   System.Security.Cryptography.Xml 11.0.0 / MIT / https://www.nuget.org/packages/System.Security.Cryptography.Xml/11.0.0
     （ITfoxtec.Identity.Saml2 が使う署名検証。**直接参照して版を固定している**。参照日 2026-10-15）
+  Microsoft.Bcl.Cryptography 10.0.16 / MIT / https://www.nuget.org/packages/Microsoft.Bcl.Cryptography/10.0.16
+    （Microsoft.Data.SqlClient と Microsoft.IdentityModel.Tokens が推移的に伴う。脆弱性 GHSA-jhxf-6qff-p2jg の修正版へ固定している。Issue #184。参照日 2026-12-16）
   Microsoft.Extensions.DependencyInjection 11.0.0 / MIT
     （Dapper 以下は Questionnaire の NOTICE と同じ依存・同じ版。参照日 2026-10-12）
 
