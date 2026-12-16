@@ -23,6 +23,16 @@ public sealed class RateLimitPurgeTests : IDisposable
     private long CurrentWindow => _app.Time.GetUtcNow().ToUnixTimeSeconds() / 300 * 300;
 
     [Fact]
+    public void テストのアプリでは_起動直後に掃除する常駐処理が動かない()
+    {
+        // 動いていると、起動直後の掃除がテストの書いた古い行を先に消し、掃除の件数を数えるテストがまれに落ちる（Issue #189、#49）
+        var running = _app.Service<IEnumerable<Microsoft.Extensions.Hosting.IHostedService>>().Select(s => s.GetType()).ToList();
+
+        Assert.DoesNotContain(typeof(RateLimitPurgeWorker), running);
+        Assert.DoesNotContain(typeof(AuditLogRetentionWorker), running);
+    }
+
+    [Fact]
     public async Task 掃除は_1日より前の窓の行だけを消す()
     {
         var store = _app.Service<IRateLimitStore>();
