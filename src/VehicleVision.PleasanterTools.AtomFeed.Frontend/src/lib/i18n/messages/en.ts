@@ -304,7 +304,7 @@ export const en: Record<MessageKey, string> = {
   settingLabelATOMFEED_PLEASANTERSSO_INTERNALBASEURL: 'URL this app uses to query Pleasanter (server to server)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGINURL: 'URL of the Pleasanter sign-in screen (a same-host path starting with / is fine)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGOUTURL: 'URL of the Pleasanter sign-out screen (empty to sign out of this app only)',
-  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Names of cookies forwarded to Pleasanter (prefix match, comma separated)',
+  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Names of cookies forwarded to Pleasanter (exact match, comma separated)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDDEPTIDS: 'Allowed department IDs (comma separated; condition for automatic registration)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDGROUPIDS: 'Allowed group IDs (comma separated; condition for automatic registration)',
   settingLabelATOMFEED_PLEASANTERSSO_UNKNOWNUSER: 'People not in this app (Reject = deny / Register = create automatically)',

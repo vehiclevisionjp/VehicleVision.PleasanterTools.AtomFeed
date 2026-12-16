@@ -306,7 +306,7 @@ export const ja = {
   settingLabelATOMFEED_PLEASANTERSSO_INTERNALBASEURL: '本アプリから Pleasanter へ問い合わせる URL（サーバ間）',
   settingLabelATOMFEED_PLEASANTERSSO_LOGINURL: 'Pleasanter のログイン画面の URL（/ で始まる同じホストのパスでよい）',
   settingLabelATOMFEED_PLEASANTERSSO_LOGOUTURL: 'Pleasanter のログアウト画面の URL（空なら本アプリだけログアウト）',
-  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Pleasanter へ転送する cookie の名前（前方一致・カンマ区切り）',
+  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Pleasanter へ転送する cookie の名前（完全一致・カンマ区切り）',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDDEPTIDS: '許可する組織の ID（カンマ区切り。自動登録の条件）',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDGROUPIDS: '許可するグループの ID（カンマ区切り。自動登録の条件）',
   settingLabelATOMFEED_PLEASANTERSSO_UNKNOWNUSER: '本アプリに居ない利用者の扱い（Reject＝通さない／Register＝自動で作る）',

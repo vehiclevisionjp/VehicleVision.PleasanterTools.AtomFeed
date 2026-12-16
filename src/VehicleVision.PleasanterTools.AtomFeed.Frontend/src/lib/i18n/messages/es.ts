@@ -304,7 +304,7 @@ export const es: Record<MessageKey, string> = {
   settingLabelATOMFEED_PLEASANTERSSO_INTERNALBASEURL: 'URL que usa esta aplicación para consultar a Pleasanter (de servidor a servidor)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGINURL: 'URL de la pantalla de inicio de sesión de Pleasanter (basta una ruta del mismo host que empiece por /)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGOUTURL: 'URL de la pantalla de cierre de sesión de Pleasanter (vacío para cerrar sesión solo en esta aplicación)',
-  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Nombres de las cookies reenviadas a Pleasanter (coincidencia por prefijo, separados por comas)',
+  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Nombres de las cookies reenviadas a Pleasanter (coincidencia exacta, separados por comas)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDDEPTIDS: 'ID de organizaciones permitidas (separados por comas; condición para el registro automático)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDGROUPIDS: 'ID de grupos permitidos (separados por comas; condición para el registro automático)',
   settingLabelATOMFEED_PLEASANTERSSO_UNKNOWNUSER: 'Tratamiento de personas que no están en esta aplicación (Reject = rechazar / Register = crear automáticamente)',

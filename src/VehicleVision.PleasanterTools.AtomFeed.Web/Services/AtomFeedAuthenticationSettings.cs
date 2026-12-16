@@ -13,9 +13,22 @@ public static class AtomFeedAuthenticationSettings
     public static PleasanterSsoSettingKeys PleasanterSsoKeys { get; } = new(Prefix);
     public static SamlSettingKeys SamlKeys { get; } = new(Prefix);
 
-    public static PleasanterSsoOptions ReadPleasanterSso(Func<string, string?> valueOf) =>
-        Translate(() => PleasanterSsoOptions.FromValues(
-            valueOf, PleasanterSsoKeys, OwnCookiePrefix, AdminRoles.All, AdminRoles.Editor));
+    /// <summary>
+    /// 転送する cookie の名前の既定。**Pleasanter の認証 cookie だけ**（SessionLink の既定と同じ。Issue #192）。
+    /// Core.Web の既定（<c>Pleasanter_SessionGuid</c> も含む）は使わない。<c>Pleasanter_SessionGuid</c> を送ると、
+    /// Pleasanter の <c>TokenCheck</c> が有効なときに API が通らなくなる（SessionLink の利用マニュアル 5 章）。
+    /// </summary>
+    public const string DefaultPleasanterSsoCookieNames = ".AspNetCore.Cookies";
+
+    public static PleasanterSsoOptions ReadPleasanterSso(Func<string, string?> valueOf)
+    {
+        ArgumentNullException.ThrowIfNull(valueOf);
+        return Translate(() => PleasanterSsoOptions.FromValues(
+            key => key == PleasanterSsoKeys.CookieNamesKey && string.IsNullOrWhiteSpace(valueOf(key))
+                ? DefaultPleasanterSsoCookieNames
+                : valueOf(key),
+            PleasanterSsoKeys, OwnCookiePrefix, AdminRoles.All, AdminRoles.Editor));
+    }
 
     public static SamlOptions ReadSaml(Func<string, string?> valueOf) =>
         Translate(() => SamlOptions.FromValues(valueOf, SamlKeys, AdminRoles.All, AdminRoles.Editor));
