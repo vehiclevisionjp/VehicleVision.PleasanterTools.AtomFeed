@@ -56,7 +56,7 @@ public sealed class AuthenticationSettingsTests
             Assert.Equal(PleasanterSsoUnknownUserPolicy.Reject, sso.UnknownUser);
             Assert.Equal("Editor", sso.RegisterRole);
             Assert.Equal("atomfeed_", sso.OwnCookiePrefix);
-            Assert.Equal<string>([".AspNetCore.Cookies", "Pleasanter_SessionGuid"], sso.CookieNamePrefixes);
+            Assert.Equal<string>([".AspNetCore.Cookies"], sso.CookieNamePrefixes);
             Assert.Equal(TimeSpan.FromMinutes(5), sso.RevalidateInterval);
             Assert.Equal(TimeSpan.FromSeconds(5), sso.Timeout);
             Assert.False(sso.HasMembershipRestriction);

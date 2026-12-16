@@ -304,7 +304,7 @@ export const ko: Record<MessageKey, string> = {
   settingLabelATOMFEED_PLEASANTERSSO_INTERNALBASEURL: '이 앱이 Pleasanter에 조회하는 URL(서버 간)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGINURL: 'Pleasanter 로그인 화면의 URL(/로 시작하는 같은 호스트의 경로여도 됨)',
   settingLabelATOMFEED_PLEASANTERSSO_LOGOUTURL: 'Pleasanter 로그아웃 화면의 URL(비워 두면 이 앱에서만 로그아웃)',
-  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Pleasanter로 전달할 cookie 이름(앞부분 일치, 쉼표로 구분)',
+  settingLabelATOMFEED_PLEASANTERSSO_COOKIENAMES: 'Pleasanter로 전달할 cookie 이름(정확히 일치, 쉼표로 구분)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDDEPTIDS: '허용할 조직 ID(쉼표로 구분. 자동 등록의 조건)',
   settingLabelATOMFEED_PLEASANTERSSO_ALLOWEDGROUPIDS: '허용할 그룹 ID(쉼표로 구분. 자동 등록의 조건)',
   settingLabelATOMFEED_PLEASANTERSSO_UNKNOWNUSER: '이 앱에 없는 사용자의 처리(Reject = 거부 / Register = 자동 생성)',
