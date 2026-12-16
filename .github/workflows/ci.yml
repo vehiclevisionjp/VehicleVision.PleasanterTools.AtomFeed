@@ -115,5 +115,11 @@ jobs:
       - name: エージェント規約の同期を検査する
         run: bash scripts/sync-agents.sh --check
 
+      - name: 参照ソースの隔離を検査する
+        run: bash scripts/reference-isolation-check.sh
+
+      - name: 参照ソースの隔離の検査を検証する（ネットワーク不要）
+        run: bash scripts/test-reference-isolation-check.sh
+
       - name: 参照取得スクリプトをネットワークなしで検証する
         run: bash scripts/test-sync-reference.sh
