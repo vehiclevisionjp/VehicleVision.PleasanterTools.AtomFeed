@@ -48,11 +48,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-PMC-Commercial
   NSec.Cryptography 25.4.0 / MIT / https://nsec.rocks/
   libsodium 1.0.20.1 / ISC（寛容ライセンス） / https://libsodium.org/
     （Fido2 以下 4 件は Core.Web が推移的に伴う。パッケージの nuspec で確認、参照日 2026-11-29）
-  VehicleVision.PleasanterTools.DotNetClient 0.5.0 / LGPL-3.0-or-later OR AGPL-3.0-or-later OR 商用（LicenseRef-PMC-Commercial）の 3 層（自社） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.DotNetClient
+  VehicleVision.PleasanterTools.DotNetClient 0.7.0 / LGPL-3.0-or-later OR AGPL-3.0-or-later OR 商用（LicenseRef-PMC-Commercial）の 3 層（自社） / https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.DotNetClient
     （Pleasanter の標準 Web API クライアント。レコードの取得（`AtomFeed.Pleasanter` の `PleasanterGateway`）が使う。NuGet では PackageLicenseFile で LICENSING.md を表示し、SPDX の式は持たない。
       推移的な依存は Core.Contracts（同じく自社・環境変数名の定数だけ。BCL のみに依存）のみ。本リポジトリ（AGPL ＋ 商用のデュアル）の A（AGPL）では DotNetClient も AGPL で、B（商用）では組み込まれた DotNetClient を商用ライセンスに含める。
       VehicleVision.PleasanterTools の各ツールが組み込む場合は、呼び出し元と一体として扱う（LICENSING.md の「例外: 当社の共通部品 DotNetClient」。2026-11-04 の決定）。
-      LGPL・COPYING は別に同梱しない（一体として扱うため）。参照日 2026-11-04）
+      LGPL・COPYING は別に同梱しない（一体として扱うため）。参照日 2026-11-04。0.7.0 の推移的な依存は 2026-12-16 に確認）
   MailKit 5.0.0 / MIT / https://github.com/jstedfast/MailKit
     （招待メールの送信。Questionnaire の NOTICE と同じ依存・同じ版。**認証付きリレーの 587 番は Azure でブロックされない**ので、
       これ 1 本で SendGrid・Amazon SES・Azure Communication Services・Microsoft 365 へ送れる。参照日 2026-10-14）
