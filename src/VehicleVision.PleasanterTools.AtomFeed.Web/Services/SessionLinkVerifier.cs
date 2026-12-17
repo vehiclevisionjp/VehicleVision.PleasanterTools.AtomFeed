@@ -1,77 +1,105 @@
 using Microsoft.Extensions.Primitives;
-using VehicleVision.PleasanterTools.Core.Web;
 using SessionLink = VehicleVision.PleasanterTools.SessionLink;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 
-/// <summary>Pleasanter のログインの本人確認と所属の確認を、共有部品 SessionLink で行う（Issue #192）。</summary>
+/// <summary>Pleasanter が返した本人（Pleasanter のログインの本人確認の結果）。</summary>
+public sealed record PleasanterSsoIdentity(int TenantId, int UserId, string LoginId, string? Name, int? DeptId);
+
+/// <summary>本人確認の結果の種類。</summary>
+public enum PleasanterSsoStatus
+{
+    /// <summary>本人と確かめられた（許可する所属の指定があれば、それも満たす）。</summary>
+    Authenticated,
+
+    /// <summary>未ログイン（cookie が無い・期限切れ）。</summary>
+    Unauthenticated,
+
+    /// <summary>ログインしているが、許可する組織・グループに該当しない。</summary>
+    NotAllowed,
+
+    /// <summary>Pleasanter が利用者の API 利用を許していない（HTTP 403）。Pleasanter の管理者が許可するまで、結果は変わらない。</summary>
+    ApiUnavailable,
+
+    /// <summary>Pleasanter に問い合わせられない・応答が想定外。</summary>
+    UpstreamError,
+}
+
+/// <summary>本人確認の結果。<paramref name="Reason"/> は監査ログに残す短い理由（英小文字とハイフン）。画面へは出さない。</summary>
+public sealed record PleasanterSsoVerification(PleasanterSsoStatus Status, PleasanterSsoIdentity? Identity = null, string? Reason = null)
+{
+    public static PleasanterSsoVerification Unauthenticated(string reason) => new(PleasanterSsoStatus.Unauthenticated, Reason: reason);
+
+    public static PleasanterSsoVerification Error(string reason) => new(PleasanterSsoStatus.UpstreamError, Reason: reason);
+}
+
+/// <summary>Pleasanter のログインの設定。管理画面の項目と、本人確認の接続の項目（有効にする前は空でもよい）。</summary>
+/// <param name="Admin">管理画面で決める項目（有効か・ログインの URL・自動登録・許可する所属など）。</param>
+/// <param name="Connection">本人確認の接続の項目（内部 URL・cookie の名前・待ち時間）。無効で内部 URL が空なら <c>null</c>。</param>
+public sealed record PleasanterSsoConfig(
+    SessionLink.PleasanterSsoAdminSettings Admin,
+    SessionLink.PleasanterSsoOptions? Connection);
+
+/// <summary>Pleasanter のログインの本人確認と所属の確認を、共有部品 SessionLink で行う（Issue #192・#203）。</summary>
 /// <remarks>
 /// <para>
 /// <b>cookie の選別・本人確認（<c>POST /api/users/get</c> を <c>Own</c> で絞る）・所属の取得と判定は SessionLink に任せる。</b>
-/// 本アプリが持つのは、設定（<see cref="PleasanterSsoOptions"/>）から SessionLink の設定への写しと、結果を入口・再検証が使う形
-/// （Core.Web の <see cref="PleasanterSessionResult"/>）へ写すことだけ。
+/// 本アプリが持つのは、結果を入口・再検証が使う形（<see cref="PleasanterSsoVerification"/>）へ写すことだけ。
+/// 設定の読み取りは SessionLink の <see cref="SessionLink.PleasanterSsoAdminSettings"/>・<see cref="SessionLink.PleasanterSsoOptions"/>（<see cref="PleasanterSsoConfig"/>）。
 /// </para>
 /// <para>
-/// 転送する cookie は、設定の名前の<b>完全一致</b>（と ASP.NET Core の分割 <c>C1</c>…）。1 つ目を <c>CookieName</c>、残りを
-/// <c>AdditionalCookieNames</c> に渡す。本アプリの cookie（<c>atomfeed_</c>）に重なる名前は、設定の読み取りが拒否する。
+/// 転送する cookie は、設定の名前の<b>完全一致</b>（と ASP.NET Core の分割 <c>C1</c>…）。本アプリの cookie（<c>atomfeed_</c>）に重なる名前は、設定の読み取りが拒否する。
 /// </para>
 /// <para>
 /// 所属は、本人の cookie で Pleasanter に聞く（<c>api/groups/get</c>。直接・組織経由・入れ子の所属は Pleasanter が展開済み）。
 /// 許可する組織・グループは、SessionLink の許可の一覧（<see cref="SessionLink.LoginAccessEvaluator"/>）で判定する。
 /// </para>
 /// <para>
-/// ⚠️ <b>利用者の API 利用が禁止されている（403）ときの代わりの経路は、SessionLink に無い。</b>
-/// その場合だけ、Core.Web の検証器（<paramref name="apiKeyFallback"/>。本アプリの API キーで本人を引き直す）へ委ねる。
-/// 渡す cookie は、SessionLink が選んだものだけ。SessionLink 側に経路ができたら、ここを外す。
+/// ⚠️ <b>利用者の API 利用が禁止されている（403）ときは、本アプリの API キーでの代わりの確認をしない</b>（Issue #203 で廃止）。
+/// その利用者はログインできず、<see cref="PleasanterSsoStatus.ApiUnavailable"/> を返す。Pleasanter の管理者が API の利用を許可するまで、結果は変わらない。
 /// </para>
 /// <para>
 /// <b>SessionLink の client は要求ごとに作る。</b> 設定（内部 URL・cookie の名前・待ち時間）は管理画面から再起動なしで変わるため。
-/// ハンドラーは <see cref="IHttpMessageHandlerFactory"/> のもの（cookie を覚えない・転送を追わない。Core.Web が登録する）を使い回し、
+/// ハンドラーは <see cref="IHttpMessageHandlerFactory"/> のもの（cookie を覚えない・転送を追わない。<c>Program.cs</c> が登録する）を使い回し、
 /// SessionLink が client と一緒に破棄しないように包んで渡す。
 /// </para>
 /// </remarks>
-/// <param name="handlers">ハンドラーの工場。名前は <see cref="PleasanterSessionVerifier.HttpClientName"/>。</param>
-/// <param name="apiKeyFallback">403 のときだけ使う Core.Web の検証器。</param>
+/// <param name="handlers">ハンドラーの工場。名前は <see cref="HttpClientName"/>。</param>
 /// <param name="logger">ログの出し先。</param>
 public sealed class SessionLinkVerifier(
     IHttpMessageHandlerFactory handlers,
-    IPleasanterSessionVerifier apiKeyFallback,
     ILogger<SessionLinkVerifier> logger)
 {
+    /// <summary>Pleasanter への問い合わせに使う名前付きハンドラーの名前（cookie を覚えない・転送を追わない）。</summary>
+    public const string HttpClientName = "VehicleVision.AtomFeed.PleasanterSso";
+
     /// <summary>要求の cookie で、Pleasanter に本人を聞く。許可する所属の指定があれば、所属も確かめる。</summary>
     /// <param name="cookieHeaders">ブラウザから届いた <c>Cookie</c> ヘッダの生値。</param>
-    /// <param name="options">本アプリの Pleasanter のログインの設定。</param>
+    /// <param name="config">本アプリの Pleasanter のログインの設定。</param>
     /// <param name="cancellationToken">要求の取り消し。</param>
-    public async Task<PleasanterSessionResult> VerifyAsync(
+    public async Task<PleasanterSsoVerification> VerifyAsync(
         StringValues cookieHeaders,
-        PleasanterSsoOptions options,
+        PleasanterSsoConfig config,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(config);
 
-        if (!options.Enabled || options.InternalBaseUrl is not { } baseUrl || options.CookieNamePrefixes.IsDefaultOrEmpty)
+        var settings = config.Admin;
+        if (!settings.Enabled || config.Connection is not { } connection)
         {
-            return PleasanterSessionResult.Error("disabled");
+            return PleasanterSsoVerification.Error("disabled");
         }
 
         using var client = new SessionLink.PleasanterSsoClient(
-            new SessionLink.PleasanterSsoOptions
-            {
-                BaseUrl = baseUrl,
-                CookieName = options.CookieNamePrefixes[0],
-                AdditionalCookieNames = [.. options.CookieNamePrefixes.Skip(1)],
-                StrictVerification = true,
-                Timeout = options.Timeout,
-                // 内部 URL はサーバ間。Core.Web の設定の読み取りが http も認めているので、http のときだけ許す
-                AllowInternalHttp = baseUrl.Scheme == Uri.UriSchemeHttp,
-            },
-            new PooledHandler(handlers.CreateHandler(PleasanterSessionVerifier.HttpClientName)));
+            // 本アプリは、突き合わせの結果が確かなものだけを通す（厳格な検証）
+            connection with { StrictVerification = true },
+            new PooledHandler(handlers.CreateHandler(HttpClientName)));
 
         string[] headers = [.. cookieHeaders.OfType<string>()];
-        if (client.GetForwardingCookie(headers) is not { } forwarding)
+        if (client.GetForwardingCookie(headers) is null)
         {
             // **送るものが無ければ聞くまでもない。** 名前の違う cookie・値の不正な cookie・長すぎる cookie も、ここで落ちる
-            return PleasanterSessionResult.Unauthenticated("no-cookie");
+            return PleasanterSsoVerification.Unauthenticated("no-cookie");
         }
 
         var session = await client.VerifyAsync(headers, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -80,11 +108,11 @@ public sealed class SessionLinkVerifier(
             case SessionLink.SessionCheck.NotLoggedIn:
                 // 0.6.0 から FailureReason に Unauthorized（401）などが付くが、判定は Status だけで行い、印も変えない（Issue #195）
                 logger.LogInformation("Pleasanter は未ログインと答えました。");
-                return PleasanterSessionResult.Unauthenticated("not-logged-in");
+                return PleasanterSsoVerification.Unauthenticated("not-logged-in");
 
             case SessionLink.SessionCheck.ApiUnavailable:
-                logger.LogInformation("Pleasanter が利用者の API 利用を許していないため、本アプリの API キーで本人を引き直します。");
-                return await apiKeyFallback.VerifyAsync(new StringValues(forwarding), options, cancellationToken).ConfigureAwait(false);
+                logger.LogInformation("Pleasanter が利用者の API 利用を許していないため、ログインできません。Pleasanter の管理者へ API の利用の許可を依頼してください。");
+                return new PleasanterSsoVerification(PleasanterSsoStatus.ApiUnavailable, Reason: "api-unavailable");
 
             case SessionLink.SessionCheck.Verified when session.TenantId is { } tenantId:
                 break;
@@ -92,25 +120,18 @@ public sealed class SessionLinkVerifier(
             default:
                 var reason = ReasonOf(session.FailureReason);
                 logger.LogWarning("Pleasanter の本人確認が成り立ちませんでした（{Reason}）。", reason);
-                return PleasanterSessionResult.Error(reason);
+                return PleasanterSsoVerification.Error(reason);
         }
 
-        var identity = new PleasanterIdentity(
+        var identity = new PleasanterSsoIdentity(
             session.TenantId.Value, session.UserId, session.LoginId.Trim(), session.DisplayName, session.DeptId);
-        if (!options.HasMembershipRestriction)
+        if (!settings.HasMembershipRestriction)
         {
             LogAuthenticated(identity);
-            return new PleasanterSessionResult(PleasanterSessionStatus.Authenticated, identity);
+            return new PleasanterSsoVerification(PleasanterSsoStatus.Authenticated, identity);
         }
 
-        var rules = new SessionLink.LoginAccessRules
-        {
-            Allow = new SessionLink.LoginAccessRule
-            {
-                Depts = [.. options.AllowedDeptIds.Select(id => (long)id)],
-                Groups = [.. options.AllowedGroupIds.Select(id => (long)id)],
-            },
-        };
+        var rules = settings.ToLoginAccessRules();
         var membership = await client.GetMembershipAsync(
             headers,
             identity.TenantId,
@@ -126,22 +147,22 @@ public sealed class SessionLinkVerifier(
                 if (!decision.Allowed)
                 {
                     logger.LogInformation("Pleasanter SSO の許可した所属に該当しないため拒否しました（{Reason}）。", decision.Reason);
-                    return new PleasanterSessionResult(PleasanterSessionStatus.NotAllowed, Reason: "membership-not-allowed");
+                    return new PleasanterSsoVerification(PleasanterSsoStatus.NotAllowed, Reason: "membership-not-allowed");
                 }
 
                 LogAuthenticated(identity);
-                return new PleasanterSessionResult(PleasanterSessionStatus.Authenticated, identity);
+                return new PleasanterSsoVerification(PleasanterSsoStatus.Authenticated, identity);
 
             case SessionLink.MembershipCheck.NotLoggedIn:
-                return PleasanterSessionResult.Unauthenticated("membership-not-logged-in");
+                return PleasanterSsoVerification.Unauthenticated("membership-not-logged-in");
 
             case SessionLink.MembershipCheck.ApiUnavailable:
                 logger.LogWarning("Pleasanter が所属の問い合わせを許していないため、所属を確かめられませんでした。");
-                return PleasanterSessionResult.Error("membership-api-unavailable");
+                return PleasanterSsoVerification.Error("membership-api-unavailable");
 
             default:
                 logger.LogWarning("Pleasanter から所属を取得できませんでした。");
-                return PleasanterSessionResult.Error("membership-failed");
+                return PleasanterSsoVerification.Error("membership-failed");
         }
     }
 
@@ -165,7 +186,7 @@ public sealed class SessionLinkVerifier(
         _ => "failed",
     };
 
-    private void LogAuthenticated(PleasanterIdentity identity) =>
+    private void LogAuthenticated(PleasanterSsoIdentity identity) =>
         logger.LogInformation(
             "Pleasanter が本人を返しました（TenantId {TenantId}、UserId {UserId}）。",
             identity.TenantId,

@@ -103,18 +103,15 @@ builder.Services.AddHostedService<AuditLogRetentionWorker>();
 builder.Services.AddSingleton<AdminSessionFilter>();
 builder.Services.AddSingleton<SamlAuthenticator>();
 builder.Services.AddSingleton<PleasanterSsoAuthenticator>();
-// ---- Pleasanter のログインの本人確認（Core.Web。Issue #47） ----
-// HttpClient（⚠️ cookie を覚えない・転送を追わない・時間切れは要求ごとに設定の値で掛ける）と検証器は Core.Web が登録する。
-// 本アプリの値は今までと同じものを渡す（sessions/set の鍵・ログで案内する設定名・ログのカテゴリ）
-builder.Services.AddSingleton<IPleasanterApiConnectionSource, RuntimePleasanterApiConnectionSource>();
-builder.Services.AddPleasanterSessionVerifier(new PleasanterSessionVerifierSettings
-{
-    SessionProbeKey = "VehicleVision.AtomFeed.SsoProbe",
-    BaseUrlSettingName = AppSettingDefinitions.PleasanterBaseUrl,
-    ApiKeySettingName = AppSettingDefinitions.PleasanterApiKey,
-    LoggerCategory = "VehicleVision.PleasanterTools.AtomFeed.Web.Services.PleasanterSessionVerifier",
-});
-// 本人確認・cookie の選別・所属の確認は SessionLink（Issue #192）。上の Core.Web の検証器は、利用者の API 利用が禁止されている（403）ときの代わりの経路にだけ使う
+// ---- Pleasanter のログインの本人確認（SessionLink。Issue #192・#203） ----
+// 本人確認・cookie の選別・所属の確認は SessionLink。利用者の API 利用が禁止されている（403）ときの、本アプリの API キーでの代わりの確認はしない。
+// HttpClient のハンドラー（⚠️ cookie を覚えない・転送を追わない・時間切れは SessionLink が要求ごとに設定の値で掛ける）だけを、本アプリが登録する
+builder.Services.AddHttpClient(SessionLinkVerifier.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        UseCookies = false,
+        AllowAutoRedirect = false,
+    });
 builder.Services.AddSingleton<SessionLinkVerifier>();
 builder.Services.AddSingleton<PleasanterSsoSessionRevalidator>();
 

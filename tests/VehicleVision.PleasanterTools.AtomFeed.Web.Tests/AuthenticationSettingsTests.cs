@@ -7,6 +7,7 @@ using VehicleVision.PleasanterTools.AtomFeed.Admin;
 using VehicleVision.PleasanterTools.AtomFeed.Localization;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 using VehicleVision.PleasanterTools.Core.Web;
+using SessionLink = VehicleVision.PleasanterTools.SessionLink;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Tests;
 
@@ -50,18 +51,16 @@ public sealed class AuthenticationSettingsTests
     public void 直接読み取りと実行時の既定値は変わらない()
     {
         var runtime = new RuntimeSettings(new ConfigurationBuilder().Build()).Current;
-        foreach (var sso in new[] { AtomFeedAuthenticationSettings.ReadPleasanterSso(_ => null), runtime.PleasanterSso })
+        foreach (var config in new[] { AtomFeedAuthenticationSettings.ReadPleasanterSso(_ => null), runtime.PleasanterSso })
         {
+            var sso = config.Admin;
             Assert.False(sso.Enabled);
-            Assert.Equal(PleasanterSsoUnknownUserPolicy.Reject, sso.UnknownUser);
+            Assert.Equal(SessionLink.PleasanterSsoUnknownUserPolicy.Reject, sso.UnknownUser);
             Assert.Equal("Editor", sso.RegisterRole);
-            Assert.Equal("atomfeed_", sso.OwnCookiePrefix);
-            Assert.Equal<string>([".AspNetCore.Cookies"], sso.CookieNamePrefixes);
             Assert.Equal(TimeSpan.FromMinutes(5), sso.RevalidateInterval);
-            Assert.Equal(TimeSpan.FromSeconds(5), sso.Timeout);
             Assert.False(sso.HasMembershipRestriction);
-            Assert.False(sso.ShouldForwardCookie("ATOMFEED_admin"));
-            Assert.True(sso.ShouldForwardCookie(".AspNetCore.CookiesC1"));
+            // 無効で内部 URL も空なら、接続の項目は読まない
+            Assert.Null(config.Connection);
         }
 
         foreach (var saml in new[] { AtomFeedAuthenticationSettings.ReadSaml(_ => null), runtime.Saml })
@@ -72,6 +71,43 @@ public sealed class AuthenticationSettingsTests
             Assert.Equal(SamlLoginIdSource.NameId, saml.LoginIdSource);
             Assert.Equal("Editor", saml.RegisterRole);
         }
+    }
+
+    [Fact]
+    public void 接続の項目は_cookie_の名前を完全一致で_待ち時間と_http_の内部_URL_を従来どおり読む()
+    {
+        var values = new Dictionary<string, string?>
+        {
+            [AppSettingDefinitions.PleasanterSsoEnabled] = "true",
+            [AppSettingDefinitions.PleasanterSsoInternalBaseUrl] = "http://pleasanter.internal:8080",
+            [AppSettingDefinitions.PleasanterSsoLoginUrl] = "/login",
+            [AppSettingDefinitions.PleasanterSsoCookieNames] = ".AspNetCore.Cookies, MyCookie",
+            [AppSettingDefinitions.PleasanterSsoTimeoutSeconds] = "7",
+        };
+
+        var config = AtomFeedAuthenticationSettings.ReadPleasanterSso(key => values.GetValueOrDefault(key));
+
+        var connection = Assert.IsType<SessionLink.PleasanterSsoOptions>(config.Connection);
+        Assert.Equal(new Uri("http://pleasanter.internal:8080/"), connection.BaseUrl);
+        Assert.True(connection.AllowInternalHttp);
+        Assert.Equal(".AspNetCore.Cookies", connection.CookieName);
+        Assert.Equal<string>(["MyCookie"], connection.AdditionalCookieNames);
+        Assert.Equal(TimeSpan.FromSeconds(7), connection.Timeout);
+    }
+
+    [Theory]
+    [InlineData("atomfeed_admin")]
+    [InlineData("atomfeed_x")]
+    public void 本アプリの_cookie_と重なる名前は拒否する(string name)
+    {
+        var error = Assert.Throws<SettingException>(() => AtomFeedAuthenticationSettings.ReadPleasanterSso(key => key switch
+        {
+            var k when k == AppSettingDefinitions.PleasanterSsoInternalBaseUrl => "https://pleasanter.example.test/",
+            var k when k == AppSettingDefinitions.PleasanterSsoCookieNames => name,
+            _ => null,
+        }));
+
+        Assert.Equal(ServerMessageKeys.SsoCookieNameOverlapsOwn, error.MessageKey);
     }
 
     [Theory]
@@ -89,7 +125,7 @@ public sealed class AuthenticationSettingsTests
         values[AppSettingDefinitions.SamlRegisterRole] = $" {role.ToLowerInvariant()} ";
         var saml = AtomFeedAuthenticationSettings.ReadSaml(key => values.GetValueOrDefault(key));
 
-        Assert.Equal(role, sso.RegisterRole);
+        Assert.Equal(role, sso.Admin.RegisterRole);
         Assert.Equal(role, saml.RegisterRole);
         Assert.Equal(["Administrator", "FeedAdministrator", "UserAdministrator", "Editor", "Auditor"], AdminRoles.All);
         DisposeCertificates(saml);
@@ -176,7 +212,7 @@ public sealed class AuthenticationSettingsTests
 
     [Theory]
     [MemberData(nameof(ErrorCases))]
-    public void Core_の誤りを既存の鍵と引数と元例外で翻訳する(
+    public void 設定の誤りを既存の鍵と引数で翻訳する(
         bool saml, string key, string value, string messageKey, object[] expectedArgs)
     {
         using var idp = new FakeIdp();
@@ -206,6 +242,11 @@ public sealed class AuthenticationSettingsTests
         {
             Assert.NotNull(exception.InnerException);
             Assert.IsNotType<AuthenticationSettingException>(exception.InnerException);
+        }
+        else if (!saml)
+        {
+            // SessionLink の設定の誤り（鍵と種類だけを持ち、値は含まない）を、元の例外として残す
+            Assert.IsType<SessionLink.PleasanterSsoSettingException>(exception.InnerException);
         }
         else
         {

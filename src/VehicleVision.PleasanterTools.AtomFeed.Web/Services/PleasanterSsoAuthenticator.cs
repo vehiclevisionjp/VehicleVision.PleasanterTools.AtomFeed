@@ -1,6 +1,6 @@
 using VehicleVision.PleasanterTools.AtomFeed.Admin;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
-using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SessionLink;
 using PasswordHasher = VehicleVision.PleasanterTools.AtomFeed.Security.PasswordHasher;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Services;
@@ -41,7 +41,7 @@ public sealed class PleasanterSsoAuthenticator(IAdminUserStore users, ILogger<Pl
 {
     /// <summary>ログイン ID から管理者を決める。居なければ設定に従って作るか断る。</summary>
     public async Task<PleasanterSsoResolveResult> ResolveAsync(
-        string loginId, PleasanterSsoOptions options, CancellationToken cancellationToken = default)
+        string loginId, PleasanterSsoAdminSettings options, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(loginId);
         ArgumentNullException.ThrowIfNull(options);
