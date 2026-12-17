@@ -141,7 +141,7 @@ public sealed class PleasanterSsoTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, await Put(new() { [Prefix + "COOKIENAMES"] = "atomfeed_admin" }));
         Assert.Equal(HttpStatusCode.BadRequest, await Put(new() { [Prefix + "COOKIENAMES"] = "atomfeed_x" }));
         Assert.Equal(HttpStatusCode.OK, await Put(new() { [Prefix + "COOKIENAMES"] = ".AspNetCore.Cookies, MyCookie" }));
-        Assert.False(_app.Service<RuntimeSettings>().Current.PleasanterSso.Enabled);
+        Assert.False(_app.Service<RuntimeSettings>().Current.PleasanterSso.Admin.Enabled);
     }
 
     [Fact]
@@ -589,7 +589,7 @@ public sealed class PleasanterSsoTests : IDisposable
     }
 
     [Fact]
-    public async Task API利用の禁止の経路にも_選んだ_cookie_だけを渡す()
+    public async Task 利用者のAPI利用が禁止されていると_本アプリのAPIキーで引き直さず_入れない()
     {
         await EnableAsync();
         Pleasanter.ApiForbidden = true;
@@ -598,25 +598,18 @@ public sealed class PleasanterSsoTests : IDisposable
         browser.Cookies["Pleasanter_SessionGuid"] = "guid";
         browser.Cookies[AdminSessionGuard.SessionCookie] = "mine-secret";
 
-        Assert.Equal(HttpStatusCode.OK, (await browser.CheckAsync()).StatusCode);
+        var response = await browser.CheckAsync();
 
-        Assert.All(Pleasanter.Calls.Where(c => c.Cookie is not null), c => Assert.Equal($"{FakePleasanterSso.AuthCookie}=c1", c.Cookie));
-        Assert.Contains(Pleasanter.Calls, c => c.Path == "/api/sessions/set");
-    }
-
-    [Fact]
-    public async Task 利用者のAPI利用が禁止されていても_本アプリのAPIキーで引き直して入れる()
-    {
-        await EnableAsync();
-        Pleasanter.ApiForbidden = true;
-        Pleasanter.Login("c1", new FakePleasanterSso.User(1, 10, TestApp.AdminLoginId, "管理"));
-        var browser = NewBrowser().WithPleasanterCookie("c1");
-
-        Assert.Equal(HttpStatusCode.OK, (await browser.CheckAsync()).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, await browser.MeAsync());
-
-        // cookie を送る問い合わせに API キーは載らず、API キーの問い合わせに cookie は載らない
-        Assert.All(Pleasanter.Calls, c => Assert.Equal(c.Body.Contains("ApiKey"), c.Cookie is null));
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("api-unavailable", CodeOf(await response.Content.ReadFromJsonAsync<JsonElement>()));
+        Assert.Equal(HttpStatusCode.Unauthorized, await browser.MeAsync());
+        Assert.Contains(await FailuresAsync(), d => d == "api-unavailable");
+        // 問い合わせは選んだ cookie だけで、API キーは載せない（API キーでの代わりの確認は廃止した）
+        Assert.All(Pleasanter.Calls, c =>
+        {
+            Assert.Equal($"{FakePleasanterSso.AuthCookie}=c1", c.Cookie);
+            Assert.DoesNotContain("ApiKey", c.Body);
+        });
     }
 
     [Fact]
