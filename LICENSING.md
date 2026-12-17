@@ -89,7 +89,8 @@ Pleasanter への HTTP 通信は、レコードの取得（`PleasanterGateway`�
 `packages.lock.json` を置いているリポジトリでは、推移的依存と実際の版もそこで確認できます。
 
 <!-- license:begin deps-note=free -->
-当社の共通部品 Core（Core.Data・Core.Mail・Core.Web）と DotNetClient への依存は、下の「例外: 当社の共通部品 Core」「例外: 当社の共通部品 DotNetClient」に書いています。
+当社の共通部品 Core（Core.Data・Core.Mail・Core.Web）・DotNetClient・SessionLink への依存は、
+下の「例外: 当社の共通部品 Core」「例外: 当社の共通部品 DotNetClient」「例外: 当社の共通部品 SessionLink」に書いています。
 <!-- license:end deps-note -->
 
 これは意図的な制約です。**コピーレフト系（GPL / AGPL / SSPL 等）の依存が 1 つでも入ると、
@@ -149,6 +150,7 @@ DotNetClient の条件は、次を参照してください。
 [DotNetClient の LICENSING.md](https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.DotNetClient/blob/develop/LICENSING.md)
 <!-- license:end dotnetclient -->
 
+<!-- license:begin sessionlink=on -->
 ### 例外: 当社の共通部品 SessionLink（LGPL／AGPL／商用のトリプルライセンス）
 
 本ソフトウェアは、当社の共通部品 SessionLink（`VehicleVision.PleasanterTools.SessionLink` の NuGet パッケージ）を利用します。
@@ -161,6 +163,7 @@ SessionLink は寛容ライセンスではなく、**LGPL-3.0-or-later・AGPL-3.
 
 SessionLink の条件は、次を参照してください。
 [SessionLink の LICENSING.md](https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.SessionLink/blob/develop/LICENSING.md)
+<!-- license:end sessionlink -->
 
 ## 当社の共通部品との組み合わせ
 
