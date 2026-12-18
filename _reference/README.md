@@ -15,7 +15,7 @@ CI は取得せず、ビルド・テスト・配布にも使わない。日次�
 - 取得したソースは API 仕様・サイト設定のスキーマ・列定義・挙動の事実確認だけに使い、編集しない
 - ソリューション・ビルド・配布物へ含めない。共有先を使ってもローカルへのリンクは作らない
 - デュアルライセンス（AGPL ＋ 商用）の前提は変わらない。
-  本体のコードを取り込むと商用での提供の前提が崩れる（[ライセンス](../LICENSING.md)）
+  本体のコードを組み込むと商用での提供の前提が崩れる（[ライセンス](../LICENSING.md)）
 
 ## 読む前に取得・同期する
 
@@ -67,8 +67,4 @@ git -C _reference/Implem.Pleasanter log -1 --format='%H %ad' --date=short
 
 ## 移行の根拠
 
-Template の承認済みコミット
-[`3312f003fbe9827090e20bc643800824bdf30e22`](https://github.com/vehiclevisionjp/VehicleVision.PleasanterTools.Template/commit/3312f003fbe9827090e20bc643800824bdf30e22)
-の配布手順に基づく（参照日: 2026-10-27）。
-背景は vehiclevisionjp/VehicleVision.PleasanterTools.Template#61・
-vehiclevisionjp/VehicleVision.PleasanterTools.Template#63。
+共通の配布手順（承認済み）に基づく（参照日: 2026-10-27）。

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using VehicleVision.PleasanterTools.AtomFeed.Data;
 using VehicleVision.PleasanterTools.Core.Mail;
 using VehicleVision.PleasanterTools.Core.Web;
-using SecretProtector = VehicleVision.PleasanterTools.AtomFeed.Security.SecretProtector;
+using VehicleVision.PleasanterTools.Core.Security;
 using VehicleVision.PleasanterTools.AtomFeed.Feeds;
 using VehicleVision.PleasanterTools.AtomFeed.Pleasanter;
 using VehicleVision.PleasanterTools.AtomFeed.Security;
@@ -20,7 +20,8 @@ using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
 // コンソールへ出す文字列なので英語（.github/copilot-instructions.md）
 if (args.Contains("--generate-secret-key"))
 {
-    Console.WriteLine(SecretProtector.GenerateKey());
+    // 標準出力へ鍵を 1 行で出す（Core.Security。終了コードは 0）。失敗する経路は無い
+    SecretKeyCommand.Run(null, Console.Out, Console.Error);
     return;
 }
 
@@ -51,7 +52,9 @@ builder.Services.AddTransient(sp => sp.GetRequiredService<RuntimeSettings>().Cur
 builder.Services.AddTransient(sp => sp.GetRequiredService<RuntimeSettings>().Current.Mail);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
-builder.Services.AddHttpClient<PleasanterClient>();
+// リダイレクトを辿らない・Cookie を持たない経路（API キーは本文に載るため。DotNetClient の PleasanterHttp）
+builder.Services.AddHttpClient<PleasanterGateway>()
+    .ConfigurePrimaryHttpMessageHandler(VehicleVision.PleasanterTools.DotNetClient.PleasanterHttp.CreateHandler);
 builder.Services.AddSingleton<FeedFailureNotifier>();
 builder.Services.AddSingleton<FeedService>();
 builder.Services.AddSingleton(sp =>
@@ -88,7 +91,7 @@ builder.Services.AddSingleton<IMailOutbox, MailOutbox>();
 builder.Services.AddSingleton<IRateLimitStore, RateLimitStore>();
 builder.Services.AddSingleton<SharedRateLimiter>();
 builder.Services.AddSingleton<RateLimitPurgeService>();
-builder.Services.AddHostedService(sp => sp.GetRequiredService<RateLimitPurgeService>());
+builder.Services.AddHostedService<RateLimitPurgeWorker>();
 builder.Services.AddSingleton<IMailPayloadProtector, MailPayloadProtector>();
 builder.Services.AddSingleton<IMailTransport, ConfiguredMailTransport>();
 builder.Services.AddSingleton<MailSender>();
@@ -100,17 +103,16 @@ builder.Services.AddHostedService<AuditLogRetentionWorker>();
 builder.Services.AddSingleton<AdminSessionFilter>();
 builder.Services.AddSingleton<SamlAuthenticator>();
 builder.Services.AddSingleton<PleasanterSsoAuthenticator>();
-// ---- Pleasanter のログインの本人確認（Core.Web。Issue #47） ----
-// HttpClient（⚠️ cookie を覚えない・転送を追わない・時間切れは要求ごとに設定の値で掛ける）と検証器は Core.Web が登録する。
-// 本アプリの値は今までと同じものを渡す（sessions/set の鍵・ログで案内する設定名・ログのカテゴリ）
-builder.Services.AddSingleton<IPleasanterApiConnectionSource, RuntimePleasanterApiConnectionSource>();
-builder.Services.AddPleasanterSessionVerifier(new PleasanterSessionVerifierSettings
-{
-    SessionProbeKey = "VehicleVision.AtomFeed.SsoProbe",
-    BaseUrlSettingName = AppSettingDefinitions.PleasanterBaseUrl,
-    ApiKeySettingName = AppSettingDefinitions.PleasanterApiKey,
-    LoggerCategory = "VehicleVision.PleasanterTools.AtomFeed.Web.Services.PleasanterSessionVerifier",
-});
+// ---- Pleasanter のログインの本人確認（SessionLink。Issue #192・#203） ----
+// 本人確認・cookie の選別・所属の確認は SessionLink。利用者の API 利用が禁止されている（403）ときの、本アプリの API キーでの代わりの確認はしない。
+// HttpClient のハンドラー（⚠️ cookie を覚えない・転送を追わない・時間切れは SessionLink が要求ごとに設定の値で掛ける）だけを、本アプリが登録する
+builder.Services.AddHttpClient(SessionLinkVerifier.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        UseCookies = false,
+        AllowAutoRedirect = false,
+    });
+builder.Services.AddSingleton<SessionLinkVerifier>();
 builder.Services.AddSingleton<PleasanterSsoSessionRevalidator>();
 
 // **購読 URL の総当たりを遅くする。** トークンは 256 bit なので当たらないが、無駄な負荷も止める

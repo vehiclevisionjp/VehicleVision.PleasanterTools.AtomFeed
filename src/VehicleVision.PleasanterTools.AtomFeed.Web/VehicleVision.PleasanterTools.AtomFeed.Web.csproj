@@ -2,8 +2,8 @@
 
   <ItemGroup>
     <!-- 管理画面の SAML 2.0 ログイン（Questionnaire と同じ依存・同じ版）。BSD-3-Clause -->
-    <PackageReference Include="ITfoxtec.Identity.Saml2" Version="4.21.1" />
-    <PackageReference Include="ITfoxtec.Identity.Saml2.MvcCore" Version="4.21.1" />
+    <PackageReference Include="ITfoxtec.Identity.Saml2" Version="4.22.3" />
+    <PackageReference Include="ITfoxtec.Identity.Saml2.MvcCore" Version="4.22.3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,15 +15,19 @@
   <ItemGroup>
     <ProjectReference Include="..\VehicleVision.PleasanterTools.AtomFeed.Core\VehicleVision.PleasanterTools.AtomFeed.Core.csproj" />
     <ProjectReference Include="..\VehicleVision.PleasanterTools.AtomFeed.Data\VehicleVision.PleasanterTools.AtomFeed.Data.csproj" />
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Mail" Version="0.1.1" />
-    <!-- Pleasanter のログインの本人確認（PleasanterSessionVerifier）。CalendarFeed・Questionnaire と共通の部品 -->
-    <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.1.1" />
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Mail" Version="0.8.0" />
+    <!-- SAML・パスキー・パスワード・レート制限など。CalendarFeed・Questionnaire と共通の部品（Pleasanter のログインの型は SessionLink へ移した。Issue #203） -->
+    <PackageReference Include="VehicleVision.PleasanterTools.Core.Web" Version="0.8.0" />
+    <!-- Pleasanter のログインの設定の読み取り・本人確認・cookie の選別・所属の確認（Issue #192・#203）。当社の共通部品 -->
+    <PackageReference Include="VehicleVision.PleasanterTools.SessionLink" Version="0.7.0" />
     <ProjectReference Include="..\VehicleVision.PleasanterTools.AtomFeed.Pleasanter\VehicleVision.PleasanterTools.AtomFeed.Pleasanter.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- DB の基盤は Core.Data（NuGet）へ集約した。名前空間を暗黙に使えるようにする -->
     <Using Include="VehicleVision.PleasanterTools.Core.Data" />
+    <!-- Core.Web 0.5.0 に同名の SharedRateLimiter が入った。本アプリの型を明示する -->
+    <Using Include="VehicleVision.PleasanterTools.AtomFeed.Web.Services.SharedRateLimiter" Alias="SharedRateLimiter" />
   </ItemGroup>
 
 </Project>

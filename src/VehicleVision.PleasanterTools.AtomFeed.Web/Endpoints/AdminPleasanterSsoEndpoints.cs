@@ -2,7 +2,7 @@ using VehicleVision.PleasanterTools.AtomFeed.Localization;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Localization;
 using VehicleVision.PleasanterTools.AtomFeed.Admin;
 using VehicleVision.PleasanterTools.AtomFeed.Web.Services;
-using VehicleVision.PleasanterTools.Core.Web;
+using VehicleVision.PleasanterTools.SessionLink;
 
 namespace VehicleVision.PleasanterTools.AtomFeed.Web.Endpoints;
 
@@ -10,7 +10,7 @@ namespace VehicleVision.PleasanterTools.AtomFeed.Web.Endpoints;
 /// <remarks>
 /// <para>
 /// <b>流れ。</b> ログイン画面が <c>POST /admin/api/pleasanter-sso/check</c> を呼ぶ。サーバはブラウザから届いた Pleasanter の cookie を
-/// Pleasanter の API へ転送し（標準の <c>/api/users/get</c> を <c>Own</c> で絞る）、本人が返れば本アプリの管理者へ結び付けて本アプリの cookie を発行する。
+/// Pleasanter の API へ転送し（標準の <c>/api/users/get</c> を <c>Own</c> で絞る。SessionLink。Issue #192）、本人が返れば本アプリの管理者へ結び付けて本アプリの cookie を発行する。
 /// Pleasanter にログインしていなければ、画面は Pleasanter のログイン画面を別窓で開き、済むまでこの入口を繰り返し呼ぶ。
 /// </para>
 /// <para>
@@ -43,7 +43,7 @@ public static class AdminPleasanterSsoEndpoints
             RuntimeSettings settings,
             IAdminUserStore users,
             IAdminSessionStore sessions,
-            IPleasanterSessionVerifier verifier,
+            SessionLinkVerifier verifier,
             PleasanterSsoAuthenticator authenticator,
             AuditLogService audit,
             TimeProvider time,
@@ -55,7 +55,7 @@ public static class AdminPleasanterSsoEndpoints
             }
 
             var config = settings.Current;
-            var options = config.PleasanterSso;
+            var options = config.PleasanterSso.Admin;
             if (!options.Enabled)
             {
                 return Results.NotFound();
@@ -67,18 +67,23 @@ public static class AdminPleasanterSsoEndpoints
                 return Results.Conflict(new { code = "setup-required" });
             }
 
-            var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, options, ct);
+            var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, config.PleasanterSso, ct);
             switch (verification.Status)
             {
-                case PleasanterSessionStatus.Unauthenticated:
+                case PleasanterSsoStatus.Unauthenticated:
                     // まだログインしていないだけ。画面は待つ間これを繰り返すので記録しない
                     return Results.Ok(new { status = "unauthenticated" });
 
-                case PleasanterSessionStatus.NotAllowed:
+                case PleasanterSsoStatus.NotAllowed:
                     await audit.WriteAsync(http, AuditActions.PleasanterSsoFailed, false, detail: verification.Reason);
                     return Results.Json(new { code = "not-allowed" }, statusCode: StatusCodes.Status403Forbidden);
 
-                case PleasanterSessionStatus.UpstreamError:
+                case PleasanterSsoStatus.ApiUnavailable:
+                    // 利用者の API 利用が Pleasanter で禁止されている。本アプリの API キーでの代わりの確認はしない（Issue #203）。Pleasanter の管理者の許可が要る
+                    await audit.WriteAsync(http, AuditActions.PleasanterSsoFailed, false, detail: verification.Reason);
+                    return Results.Json(new { code = "api-unavailable" }, statusCode: StatusCodes.Status403Forbidden);
+
+                case PleasanterSsoStatus.UpstreamError:
                     await audit.WriteAsync(http, AuditActions.PleasanterSsoFailed, false, detail: $"upstream-error:{verification.Reason}");
                     return Results.Json(new { code = "upstream-error" }, statusCode: StatusCodes.Status503ServiceUnavailable);
             }
@@ -127,14 +132,14 @@ public static class AdminPleasanterSsoEndpoints
         var test = group.MapPost("/test", async (
             HttpContext http,
             RuntimeSettings settings,
-            IPleasanterSessionVerifier verifier,
+            SessionLinkVerifier verifier,
             IAdminUserStore users,
             CancellationToken ct) =>
         {
-            PleasanterSsoOptions options;
+            PleasanterSsoConfig config;
             try
             {
-                options = AtomFeedAuthenticationSettings.ReadPleasanterSso(key => key == AtomFeedAuthenticationSettings.PleasanterSsoKeys.EnabledKey
+                config = AtomFeedAuthenticationSettings.ReadPleasanterSso(key => key == AtomFeedAuthenticationSettings.PleasanterSsoKeys.EnabledKey
                     ? "true"
                     : settings.Current.Snapshot.Values.TryGetValue(key, out var v) ? v : null);
             }
@@ -143,7 +148,8 @@ public static class AdminPleasanterSsoEndpoints
                 return Results.BadRequest(new { error = ex.Message });
             }
 
-            var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, options, ct);
+            var options = config.Admin;
+            var verification = await verifier.VerifyAsync(http.Request.Headers.Cookie, config, ct);
             if (verification.Identity is not { } identity)
             {
                 return Results.Ok(new { status = verification.Status.ToString(), reason = verification.Reason });

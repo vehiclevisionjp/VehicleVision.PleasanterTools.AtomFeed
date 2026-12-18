@@ -60,6 +60,7 @@
     'no-login-id': 'auditReasonNoLoginId',
     'membership-not-configured': 'auditReasonMembershipNotConfigured',
     'membership-not-allowed': 'auditReasonNotAllowed',
+    'api-unavailable': 'auditReasonApiUnavailable',
   };
 
   function reasonText(detail: string | null): string {
