@@ -95,7 +95,7 @@ public sealed class RuntimeSettings : IPleasanterOptionsSource
         {
             MaxSendsPerMinute = I(AppSettingDefinitions.MailSendPerMinute),
             // 送信ワーカーを動かすかは、インスタンスごとの設定（画面からは変えない）
-            WorkerEnabled = MailSenderOptions.FromConfiguration(configuration).WorkerEnabled,
+            WorkerEnabled = MailSenderOptions.FromConfiguration(configuration, AtomFeedMailSettings.Prefix).WorkerEnabled,
         };
 
         // SAML（既定は無効）。有効なのに足りない・読めない外部設定は、ここで起動を止める

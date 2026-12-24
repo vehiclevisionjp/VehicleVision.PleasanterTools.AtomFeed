@@ -74,7 +74,7 @@ public sealed class ParameterFilesTests : IDisposable
         Assert.Equal("p", config["ATOMFEED_MAIL_SMTP_PASSWORD"]);
         Assert.Equal("ap-northeast-1", config["ATOMFEED_MAIL_SES_REGION"]);
         Assert.Equal("https://x.communication.azure.com", config["ATOMFEED_MAIL_ACS_ENDPOINT"]);
-        Assert.Equal("False", config[MailSenderOptions.WorkerKey]);
+        Assert.Equal("False", config[MailSenderSettings.WorkerKey]);
     }
 
     [Fact]
