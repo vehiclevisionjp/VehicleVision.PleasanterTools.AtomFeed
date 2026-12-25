@@ -84,7 +84,7 @@ internal sealed class TestApp : IDisposable
                 }
 
                 // **送信ワーカーは動かさない**（テストが 1 通ずつ SendOnceAsync で進める）。メールは設定したときだけ有効にする
-                settings[MailSenderOptions.WorkerKey] = "false";
+                settings[MailSenderSettings.WorkerKey] = "false";
                 if (mail)
                 {
                     settings["ATOMFEED_MAIL_ENABLED"] = "true";
